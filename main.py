@@ -59,11 +59,10 @@ module {module_name} (
     .cs(ui_in[0]),
     .copi(ui_in[1]),
     
-    .out(uo_out)
+    .out({{uo_out, uio_out}})
   );
   
   // All other output pins must be assigned to 0 when not used
-  assign uio_out = 8'b0;
   assign uio_oe  = 8'b0;
 
   // List all unused inputs to prevent warnings

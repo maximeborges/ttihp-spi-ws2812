@@ -12,7 +12,7 @@ from cocotb.types import Bit
 
 import math
 
-FREQ = 900000 * 3 * 16
+FREQ = 900000 * 2 * 16
 PERIOD_NS = math.ceil(1000000000 / FREQ)
 
 class ClockHandle:
@@ -80,7 +80,7 @@ async def test_set_reset_gate(dut):
     # Test 2: Set operation (set=1, reset=0 -> output=1)
     dut._log.info("Test 2: Start SPI frame")
     with clk_en:
-        cmd = 0b10101010
+        cmd = 0b00000001
         for i in range(8):
             bit  = ((cmd >> (7 - i)) & 1) == 1
             set_copi(bit)
@@ -94,11 +94,9 @@ async def test_set_reset_gate(dut):
         # Test 3: Send the data for the first LED
         dut._log.info("Test 3: Send data for first LED")
         for led in [
-            [0b11111111, 0b00000000, 0b11111111], 
-            [0b00000000, 0b00000000, 0b00000000],
-            [0b01010101, 0b01010101, 0b01010101],
-            [0b00000000, 0b00000000, 0b00000000],
-        ]*20:
+            [0b11110000, 0b11110000, 0b11110000],
+            [0b10101010, 0b10101010, 0b10101010],
+        ] * 16 + [[0, 0, 0]]* 16 :
             for byte in led:
                 dut._log.info(f"Sending byte: {byte:08b}")
             
@@ -119,5 +117,8 @@ async def test_set_reset_gate(dut):
 
         # await ClockCycles(dut.clk, 600)
 
+        set_cs(False)
+        # await ClockCycles(dut.clk, 1000)
 
+    await Timer(5, units='us')
     dut._log.info("✅ All Set-Reset Gate tests passed!")

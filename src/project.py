@@ -19,22 +19,22 @@ class Top(Elaboratable):
     copi : Signal, in
         SPI data input
     out : Signal, out
-        Up to 8x WS2812 outputs
+        Up to 16x WS2812 outputs
     """
 
     def __init__(self):
         self.cs = Signal(1)
         self.copi = Signal(1)
 
-        self.out = Signal(8)
+        self.out = Signal(16)
 
         self.word_size = Signal(6)
 
         self.spi = SPICommandInterface()
-        self.led_strips = [WS2811(), WS2811(), WS2811(), WS2811(), WS2811(), WS2811(), WS2811(), WS2811()]
+        self.led_strips = [WS2811(), WS2811(), WS2811(), WS2811(), WS2811(), WS2811(), WS2811(), WS2811(), WS2811(), WS2811(), WS2811(), WS2811(), WS2811(), WS2811(), WS2811(), WS2811()]
 
-        self.strip_count = Signal(4)
-        self.strip_counter = Signal(4, init=0)
+        self.strip_count = Signal(5)
+        self.strip_counter = Signal(5, init=0)
 
         super().__init__()
 
@@ -44,23 +44,24 @@ class Top(Elaboratable):
         m.submodules.spi = self.spi
 
         m.d.comb += [
-            self.strip_count.eq(8),
+            self.strip_count.eq(16),
             self.word_size.eq(24),
             self.spi.copi.eq(self.copi),
             self.spi.cs.eq(self.cs),
 
             self.spi.word_width.eq(self.word_size),
         ]
-        for i in range(8):
+        for i in range(16):
             m.d.comb += [
                 self.led_strips[i].enable.eq(0),
+                self.led_strips[i].cs.eq(self.cs),
                 self.led_strips[i].word_width.eq(self.word_size),
                 self.out[i].eq(self.led_strips[i].data_out),
             ]
             m.submodules += self.led_strips[i]
 
         with m.Switch(self.strip_counter):
-            for i in range(8):
+            for i in range(16):
                 with m.Case(i):
                     m.d.comb += [
                         self.led_strips[i].enable.eq(self.spi.word_complete),

@@ -12,8 +12,8 @@ from .shared import MAX_WORD_WIDTH
 
 # Split the send of each bit of data into 3 cycles
 # First is always high, second is high for a 1 and low for a 0, third is always low
-CYCLE_LEN_HIGH = 32
-CYCLE_LEN_LOW = 16
+CYCLE_LEN_HIGH = 10
+CYCLE_LEN_LOW = 6
 CYCLE_LEN = CYCLE_LEN_HIGH + CYCLE_LEN_LOW
 
 
@@ -25,6 +25,8 @@ class WS2811(Elaboratable):
         self.enable = Signal(init=0)
         self.data_in = Signal(MAX_WORD_WIDTH)
         self.data_out = Signal()
+
+        self.cs = Signal()
         
         # Status
         self.idle = Signal()
@@ -40,7 +42,7 @@ class WS2811(Elaboratable):
         cycle_counter = Signal(ceil(log2(CYCLE_LEN)))
 
         m.d.comb += [
-            current_bit.eq(data_in.bit_select(bit_counter, 1)),
+            current_bit.eq(data_in.bit_select((self.word_width - 1 - bit_counter).as_unsigned(), 1)),
         ]
 
         with m.FSM() as fsm:
@@ -54,9 +56,6 @@ class WS2811(Elaboratable):
                 ]
                 
                 with m.If(self.enable):
-                    m.d.comb += [
-                        self.data_out.eq(1),
-                    ]
                     m.d.sync += [
                         data_in.eq(self.data_in),
                         cycle_counter.eq(1),
@@ -74,7 +73,8 @@ class WS2811(Elaboratable):
                 ]
 
                 with m.If(cycle_counter < Mux(current_bit, CYCLE_LEN_HIGH, CYCLE_LEN_LOW)):
-                    m.d.comb += self.data_out.eq(1)
+                    with m.If(cycle_counter > 0):
+                        m.d.comb += self.data_out.eq(1)
                 with m.Else():
                     m.d.comb += self.data_out.eq(0)
 
@@ -92,7 +92,6 @@ class WS2811(Elaboratable):
                             bit_counter.eq(0),
                             data_in.eq(self.data_in),
                         ]
-
         return m
 
 
